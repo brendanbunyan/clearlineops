@@ -1,0 +1,156 @@
+name: Sync Clearline App Versions
+
+# Syncs app versions in apps.json and static HTML pages across clearlineops.app.
+# IMPORTANT: Never auto-publishes to Google Play. Website sync & optional Cloudflare Pages only.
+
+on:
+  # 1. Automated trigger from any Clearline app repository release workflow:
+  #    POST /repos/brendanbunyan/clearlineops/dispatches
+  #    { "event_type": "app-release", "client_payload": { "package": "app.clearlineops.labs", "version": "v1.4.0" } }
+  repository_dispatch:
+    types: [app-release]
+
+  # 2. Manual one-click update in GitHub Actions UI
+  workflow_dispatch:
+    inputs:
+      package:
+        description: "App package name"
+        required: true
+        type: choice
+        options:
+          - app.clearlineops.sleep
+          - app.clearlineops.labs
+          - app.clearlineops.longevity
+          - app.clearlineops.stackpulse
+      version:
+        description: "New release version (e.g. v1.4.0)"
+        required: true
+        type: string
+      stage:
+        description: "Optional stage label (leave empty to keep current)"
+        required: false
+        type: string
+      url:
+        description: "Optional Play URL override (leave empty to keep current)"
+        required: false
+        type: string
+
+  # 3. Direct edits to apps.json on main keep static HTML in sync
+  push:
+    branches: [main]
+    paths:
+      - apps.json
+
+  # 4. Daily check of public brendanbunyan app repos for newer GitHub Releases
+  schedule:
+    - cron: "0 2 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-app-versions
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Record protected privacy/delete-account hashes
+        run: |
+          sha256sum privacy.html delete-account.html > /tmp/protected.sha256
+
+      - name: Sync version from dispatch payload or manual input
+        if: github.event_name == 'repository_dispatch' || github.event_name == 'workflow_dispatch'
+        env:
+          APP_PACKAGE: ${{ github.event.client_payload.package || inputs.package }}
+          APP_VERSION: ${{ github.event.client_payload.version || inputs.version }}
+          APP_STAGE: ${{ github.event.client_payload.stage || inputs.stage }}
+          APP_URL: ${{ github.event.client_payload.url || inputs.url }}
+        run: |
+          args=(--package "$APP_PACKAGE" --version "$APP_VERSION")
+          if [ -n "$APP_STAGE" ]; then args+=(--stage "$APP_STAGE"); fi
+          if [ -n "$APP_URL" ]; then args+=(--url "$APP_URL"); fi
+          node scripts/sync-apps.mjs "${args[@]}"
+
+      - name: Check public app repos for newer GitHub Releases (scheduled)
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node - << 'EOF'
+          import fs from "node:fs";
+          import { execFileSync } from "node:child_process";
+
+          const manifest = JSON.parse(fs.readFileSync("apps.json", "utf8"));
+          for (const app of manifest.apps) {
+            if (!app.repo) continue;
+            try {
+              const res = await fetch(`https://api.github.com/repos/${app.repo}/releases/latest`, {
+                headers: {
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": `Bearer ${process.env.GH_TOKEN}`,
+                  "User-Agent": "clearlineops-version-sync"
+                }
+              });
+              if (!res.ok) continue;
+              const rel = await res.json();
+              const tag = (rel.tag_name || "").trim();
+              if (tag && tag !== app.version) {
+                console.log(`Detected release ${tag} for ${app.name}`);
+                execFileSync("node", ["scripts/sync-apps.mjs", "--package", app.package, "--version", tag], { stdio: "inherit" });
+              }
+            } catch (err) {
+              console.log(`Skipped ${app.repo}: ${err.message}`);
+            }
+          }
+          EOF
+
+      - name: Sync static HTML from apps.json
+        run: node scripts/sync-apps.mjs
+
+      - name: Verify JS syntax, SVG XML, and protected Play pages
+        run: |
+          node --check app.js
+          node --check scripts/sync-apps.mjs
+          python3 -c '
+          import glob, xml.etree.ElementTree as ET
+          svgs = glob.glob("**/*.svg", recursive=True)
+          for s in svgs:
+              ET.parse(s)
+          print(f"Verified {len(svgs)} SVGs pass XML parsing")
+          '
+          sha256sum -c /tmp/protected.sha256
+
+      - name: Commit and push updated versions (if changed)
+        id: commit
+        run: |
+          git config user.name "clearlineops-bot"
+          git config user.email "support@clearlineops.app"
+          if git diff --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No changes to commit."
+          else
+            git add apps.json index.html health.html catalog.html apps.html
+            git commit -m "chore(apps): sync app versions from apps.json [skip ci]"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy updated site to Cloudflare Pages (only if secrets configured)
+        if: steps.commit.outputs.changed == 'true' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@latest pages deploy . --project-name=clearlineops --branch=main
