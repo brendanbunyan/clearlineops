@@ -1,0 +1,62 @@
+{
+  "$schema_version": 1,
+  "updatedAt": "2026-12-26",
+  "apps": [
+    {
+      "id": "sleep",
+      "name": "Clearline Sleep",
+      "package": "app.clearlineops.sleep",
+      "repo": "brendanbunyan/clearline-sleep",
+      "version": "v1.6.2",
+      "stage": "Closed Beta",
+      "platform": "Android (iOS next)",
+      "tagline": "Private sleep tracking, routines, and morning readiness logs",
+      "summary": "Track sleep timing, wind-down habits, and daily energy trends completely on-device with zero cloud accounts or subscriptions. Tracking only — not medical advice.",
+      "testingUrl": "https://play.google.com/apps/testing/app.clearlineops.sleep",
+      "storeUrl": "https://play.google.com/store/apps/details?id=app.clearlineops.sleep",
+      "activeUrl": "https://play.google.com/apps/testing/app.clearlineops.sleep"
+    },
+    {
+      "id": "labs",
+      "name": "Clearline Labs",
+      "package": "app.clearlineops.labs",
+      "repo": "brendanbunyan/clearline-labs",
+      "version": "v1.3.2",
+      "stage": "Closed Beta",
+      "platform": "Android (iOS next)",
+      "tagline": "On-device blood biomarker tracker & SI/US unit converter",
+      "summary": "Log lab panels, convert between SI and US units, compare results over time, and export clean clinician visit summaries — 100% on-device. Tracking only — not medical advice.",
+      "testingUrl": "https://play.google.com/apps/testing/app.clearlineops.labs",
+      "storeUrl": "https://play.google.com/store/apps/details?id=app.clearlineops.labs",
+      "activeUrl": "https://play.google.com/apps/testing/app.clearlineops.labs"
+    },
+    {
+      "id": "longevity",
+      "name": "Clearline Longevity Planner",
+      "package": "app.clearlineops.longevity",
+      "repo": "brendanbunyan/clearline-longevity-planner",
+      "version": "v1.0.1",
+      "stage": "Closed Beta",
+      "platform": "Android (iOS next)",
+      "tagline": "Personal healthspan habits, strength, cardio & check-in planner",
+      "summary": "Organise weekly movement, sleep, nutrition, and preventive check-in goals in one calm offline planner that tells you what to do next. Personal planning only — not medical advice.",
+      "testingUrl": "https://play.google.com/apps/testing/app.clearlineops.longevity",
+      "storeUrl": "https://play.google.com/store/apps/details?id=app.clearlineops.longevity",
+      "activeUrl": "https://play.google.com/apps/testing/app.clearlineops.longevity"
+    },
+    {
+      "id": "stackpulse",
+      "name": "Clearline StackPulse",
+      "package": "app.clearlineops.stackpulse",
+      "repo": "brendanbunyan/clearline-stackpulse",
+      "version": "v0.3",
+      "stage": "Closed Beta",
+      "platform": "Android (iOS next)",
+      "tagline": "Neutral supplement & daily routine log",
+      "summary": "Keep a clean personal log of your daily stack, schedules, refill dates, and simple check-ins on-device. Strictly logging only — zero dosing guidance or medical advice.",
+      "testingUrl": "https://play.google.com/apps/testing/app.clearlineops.stackpulse",
+      "storeUrl": "https://play.google.com/store/apps/details?id=app.clearlineops.stackpulse",
+      "activeUrl": "https://play.google.com/apps/testing/app.clearlineops.stackpulse"
+    }
+  ]
+}
